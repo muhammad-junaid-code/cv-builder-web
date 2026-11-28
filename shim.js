@@ -7,6 +7,13 @@
   };
   const later = (fn, ...args) => { if (fn) setTimeout(() => fn(...args), 0); };
 
+  const changeListeners = [];
+  const changed = (names) => {
+    if (!names.length) return;
+    const changes = Object.fromEntries(names.map((k) => [k, {}]));
+    setTimeout(() => changeListeners.forEach((fn) => fn(changes, "local")), 0);
+  };
+
   const local = {
     get(keys, cb) {
       const out = {};
@@ -17,13 +24,20 @@
       later(cb, out);
     },
     set(items, cb) {
+      const names = [];
       Object.entries(items).forEach(([k, v]) => {
-        if (v !== undefined) localStorage.setItem(PREFIX + k, JSON.stringify(v));
+        if (v === undefined) return;
+        const text = JSON.stringify(v);
+        if (localStorage.getItem(PREFIX + k) !== text) names.push(k);
+        localStorage.setItem(PREFIX + k, text);
       });
+      changed(names);
       later(cb);
     },
     remove(keys, cb) {
-      [].concat(keys).forEach((k) => localStorage.removeItem(PREFIX + k));
+      const names = [].concat(keys).filter((k) => localStorage.getItem(PREFIX + k) !== null);
+      names.forEach((k) => localStorage.removeItem(PREFIX + k));
+      changed(names);
       later(cb);
     },
   };
@@ -60,5 +74,5 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   };
 
-  window.chrome = { storage: { local }, runtime, downloads, notifications: { create() {} } };
+  window.chrome = { storage: { local, onChanged: { addListener: (fn) => changeListeners.push(fn) } }, runtime, downloads, notifications: { create() {} } };
 })();
