@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<title>CV Builder AI</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 420px; min-height: 200px; font-family: -apple-system, system-ui, sans-serif; background: #0a0a0f; color: #e0e0e0; }
+  .header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 12px; border-bottom: 1px solid #1a1a2a; }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 32px; height: 32px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .app-name { font-size: 14px; font-weight: 700; color: #fff; }
+  .app-sub  { font-size: 10px; color: #555; margin-top: 1px; }
+  .settings-btn { background: none; border: none; color: #444; cursor: pointer; font-size: 16px; padding: 4px; border-radius: 6px; }
+  .settings-btn:hover { color: #888; }
+  .logout-btn { background: none; border: 1px solid #2a1a1a; color: #555; cursor: pointer; font-size: 10px; font-weight: 600; padding: 4px 8px; border-radius: 6px; letter-spacing: 0.04em; transition: all 0.2s; }
+  .logout-btn:hover { background: #1a0a0a; color: #f87171; border-color: #f8717144; }
+
+  /* active profile badge in header */
+  .active-profile-badge { font-size: 10px; background: #0f1a2a; border: 1px solid #1e3a5a; border-radius: 10px; padding: 2px 8px; color: #60a5fa; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .tabs { display: flex; border-bottom: 1px solid #1a1a2a; }
+  .tab { flex: 1; padding: 9px 0; font-size: 11px; font-weight: 600; background: none; border: none; color: #444; cursor: pointer; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 2px solid transparent; transition: all 0.2s; }
+  .tab.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+  .panel { display: none; padding: 14px 16px; }
+  .panel.active { display: block; }
+  label { display: block; font-size: 10px; font-weight: 600; color: #555; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+  .opt-label { font-size: 10px; color: #3a3a4a; font-weight: 400; text-transform: none; letter-spacing: 0; }
+  input[type="text"], input[type="password"], select, textarea { width: 100%; padding: 8px 10px; background: #111118; color: #e0e0e0; border: 1px solid #1e1e2e; border-radius: 8px; font-family: inherit; font-size: 12px; outline: none; transition: border-color 0.2s; }
+  input:focus, select:focus, textarea:focus { border-color: #3b82f6; }
+  select option { background: #111118; }
+  textarea { resize: vertical; line-height: 1.5; }
+  .form-row { margin-bottom: 12px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  #generateBtn { width: 100%; padding: 11px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; border: none; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  #generateBtn:hover { opacity: 0.88; }
+  #generateBtn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .spinner { width: 13px; height: 13px; border: 2px solid rgba(255,255,255,0.25); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #statusMsg { font-size: 11px; text-align: center; margin-top: 8px; min-height: 16px; white-space: pre-line; line-height: 1.5; }
+  #statusMsg.ok  { color: #22c55e; }
+  #statusMsg.err { color: #f87171; }
+  #statusMsg.inf { color: #60a5fa; }
+  .progress-wrap { margin-top: 10px; display: none; background: #111118; border-radius: 4px; overflow: hidden; height: 3px; }
+  .progress-bar  { height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #8b5cf6); transition: width 0.4s ease; }
+  #downloadCVBtn { display: none; width: 100%; padding: 9px; background: linear-gradient(135deg,#3b82f6,#8b5cf6); color: #fff; border: none; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  #downloadCVBtn:hover { opacity: 0.88; }
+  .hist-dl-btn { margin-top: 6px; padding: 5px 10px; background: #1a2a3a; color: #60a5fa; border: 1px solid #1e3a5a; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .tip { margin-top: 10px; font-size: 10px; color: #2a2a3a; line-height: 1.6; border-top: 1px solid #111; padding-top: 8px; }
+  .tip b { color: #3a3a4a; }
+  .section-box { background: #0e0e16; border: 1px solid #1a1a2a; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .section-title { font-size: 10px; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+  .provider-toggle { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+  .prov-btn { padding: 8px 4px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1px solid #1e1e2e; background: #111118; color: #555; transition: all 0.2s; text-align: center; }
+  .prov-btn.active { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; border-color: transparent; }
+  .key-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; max-height: 180px; overflow-y: auto; }
+  .key-row { display: flex; align-items: center; gap: 6px; background: #111118; border: 1px solid #1e1e2e; border-radius: 8px; padding: 6px 8px; }
+  .key-row.ok      { border-color: #22c55e44; }
+  .key-row.limited { border-color: #f59e0b44; }
+  .key-row.invalid { border-color: #f8717144; }
+  .key-num   { font-size: 10px; color: #444; min-width: 16px; }
+  .key-input { flex: 1; background: none; border: none; color: #e0e0e0; font-size: 11px; outline: none; font-family: monospace; }
+  .key-status { font-size: 9px; padding: 2px 6px; border-radius: 10px; white-space: nowrap; }
+  .ks-ok      { background: #14532d; color: #22c55e; }
+  .ks-limited { background: #451a03; color: #f59e0b; }
+  .ks-invalid { background: #450a0a; color: #f87171; }
+  .ks-idle    { background: #1e1e2e; color: #555; }
+  .key-del { background: none; border: none; color: #444; cursor: pointer; font-size: 14px; padding: 0 2px; line-height: 1; }
+  .key-del:hover { color: #f87171; }
+  .add-key-btn { width: 100%; padding: 7px; border: 1px dashed #1e2a3a; border-radius: 8px; background: none; color: #3b82f6; font-size: 12px; font-weight: 600; cursor: pointer; margin-bottom: 8px; }
+  .add-key-btn:hover { background: #0f1a2a; }
+  .check-keys-btn { width: 100%; padding: 7px; border: 1px solid #1e3a5a; border-radius: 8px; background: #1a2a3a; color: #60a5fa; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .check-keys-btn:hover { background: #1e3050; }
+  .key-summary { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .ks-pill { font-size: 10px; padding: 2px 8px; border-radius: 10px; }
+  .ks-pill.ok      { background: #14532d; color: #22c55e; }
+  .ks-pill.limited { background: #451a03; color: #f59e0b; }
+  .ks-pill.invalid { background: #450a0a; color: #f87171; }
+  .model-status { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #555; margin-top: 8px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #333; flex-shrink: 0; }
+  .dot.ok  { background: #22c55e; }
+  .dot.err { background: #f87171; }
+  .dot.chk { background: #f59e0b; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  #checkOllamaBtn { padding: 5px 10px; font-size: 11px; font-weight: 600; background: #1a1a2a; color: #60a5fa; border: 1px solid #1e2a3a; border-radius: 6px; cursor: pointer; margin-left: auto; }
+  .active-key-bar { font-size: 10px; color: #3b82f6; background: #0f1a2a; border: 1px solid #1e2a3a; border-radius: 6px; padding: 4px 8px; margin-top: 6px; display: none; }
+  .gemini-info { font-size: 10px; color: #1a5e1a; background: #0a1a0a; border: 1px solid #1a3a1a; border-radius: 6px; padding: 6px 10px; margin-top: 8px; line-height: 1.7; }
+  .company-box { background: #0e0e16; border: 1px solid #1a1a2a; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  .company-box-title { font-size: 10px; font-weight: 700; color: #3b82f6; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .company-hint { font-size: 10px; color: #2a2a4a; line-height: 1.5; margin-top: 6px; }
+  #companyStatus { font-size: 10px; margin-top: 5px; min-height: 14px; }
+  #companyStatus.ok  { color: #22c55e; }
+  #companyStatus.err { color: #f87171; }
+  #companyStatus.inf { color: #60a5fa; }
+  .hist-item { background: #0e0e16; border: 1px solid #1a1a2a; border-radius: 8px; padding: 10px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.2s; }
+  .hist-item:hover { border-color: #3b82f6; }
+  .hist-title { font-size: 12px; font-weight: 600; color: #ccc; }
+  .hist-meta  { font-size: 10px; color: #444; margin-top: 3px; }
+  .no-hist    { font-size: 12px; color: #333; text-align: center; padding: 20px 0; }
+
+  /* ══ PROFILE PANEL STYLES ══ */
+  .profile-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; max-height: 260px; overflow-y: auto; }
+  .profile-card { background: #0e0e16; border: 1px solid #1a1a2a; border-radius: 10px; padding: 10px 12px; cursor: pointer; transition: border-color 0.2s; position: relative; }
+  .profile-card:hover { border-color: #3b82f6; }
+  .profile-card.selected { border-color: #3b82f6; background: #0a1220; }
+  .profile-card-top { display: flex; align-items: center; gap: 8px; }
+  .profile-radio { width: 14px; height: 14px; accent-color: #3b82f6; cursor: pointer; flex-shrink: 0; }
+  .profile-card-name { font-size: 13px; font-weight: 700; color: #e0e0e0; flex: 1; }
+  .profile-card-actions { display: flex; gap: 4px; }
+  .profile-action-btn { background: none; border: none; color: #444; cursor: pointer; font-size: 12px; padding: 2px 5px; border-radius: 5px; transition: color 0.2s, background 0.2s; }
+  .profile-action-btn:hover { color: #60a5fa; background: #0f1a2a; }
+  .profile-action-btn.del:hover { color: #f87171; background: #1a0a0a; }
+  .profile-meta-links { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; padding-left: 22px; }
+  .profile-meta-link { font-size: 9px; color: #3b82f6; background: #0f1a2a; border: 1px solid #1e2a3a; border-radius: 10px; padding: 2px 8px; }
+  .add-profile-btn { width: 100%; padding: 9px; border: 1px dashed #1e3a5a; border-radius: 10px; background: none; color: #3b82f6; font-size: 12px; font-weight: 600; cursor: pointer; margin-bottom: 12px; }
+  .add-profile-btn:hover { background: #0a1220; }
+
+  /* Profile Editor Modal */
+  .profile-editor { display: none; background: #0e0e16; border: 1px solid #2a3a5a; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .profile-editor.open { display: block; }
+  .editor-title { font-size: 12px; font-weight: 700; color: #60a5fa; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+  .editor-close { background: none; border: none; color: #444; cursor: pointer; font-size: 16px; line-height: 1; }
+  .editor-close:hover { color: #f87171; }
+  .sub-section { margin-bottom: 12px; }
+  .sub-section-title { font-size: 10px; font-weight: 700; color: #3b82f6; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+  .sub-add-btn { font-size: 10px; background: none; border: 1px solid #1e2a3a; color: #3b82f6; border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+  .sub-add-btn:hover { background: #0f1a2a; }
+  .entry-card { background: #111118; border: 1px solid #1e1e2e; border-radius: 8px; padding: 10px; margin-bottom: 8px; position: relative; }
+  .entry-del-btn { position: absolute; top: 6px; right: 6px; background: none; border: none; color: #333; cursor: pointer; font-size: 13px; }
+  .entry-del-btn:hover { color: #f87171; }
+  .mini-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .mini-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  input[type="text"].sm { padding: 6px 8px; font-size: 11px; }
+  textarea.sm { font-size: 11px; padding: 6px 8px; }
+  .link-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .link-icon { font-size: 13px; width: 20px; text-align: center; flex-shrink: 0; }
+  .link-row input { flex: 1; padding: 5px 8px; font-size: 11px; }
+  .link-del { background: none; border: none; color: #333; cursor: pointer; font-size: 14px; }
+  .link-del:hover { color: #f87171; }
+  .save-profile-btn { width: 100%; padding: 9px; background: linear-gradient(135deg,#3b82f6,#8b5cf6); color: #fff; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+  .save-profile-btn:hover { opacity: 0.88; }
+  #profileSavedMsg { font-size: 11px; color: #22c55e; text-align: center; margin-top: 6px; min-height: 16px; }
+  .no-profiles { font-size: 12px; color: #333; text-align: center; padding: 20px 0; }
+  .selected-indicator { font-size: 9px; color: #22c55e; background: #0a2a14; border: 1px solid #14532d; border-radius: 8px; padding: 1px 6px; margin-left: 4px; }
+  /* ══ UI TEMPLATE SELECTOR ══ */
+  .ui-template-selector { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .ui-tpl-btn {
+    flex: 1 1 calc(33% - 6px); min-width: 80px; padding: 8px 4px; border-radius: 8px; font-size: 11px; font-weight: 600;
+    cursor: pointer; border: 1px solid #1e1e2e; background: #111118; color: #555;
+    transition: all 0.2s; text-align: center; line-height: 1.4;
+  }
+  .ui-tpl-btn .tpl-label { font-size: 12px; font-weight: 800; display: block; }
+  .ui-tpl-btn .tpl-sub   { font-size: 9px; color: #3a3a4a; display: block; margin-top: 2px; }
+  .ui-tpl-btn.active { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; border-color: transparent; }
+  .ui-tpl-btn.active .tpl-sub { color: #c4d9ff; }
+  .ui-tpl-btn:hover:not(.active) { border-color: #3b82f6; color: #aaa; }
+  /* ══ OUTPUT FORMAT / PAGE LAYOUT RADIOS ══ */
+  .radio-group { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+  .radio-opt { flex: 1 1 0; display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 8px; border: 1px solid #1e1e2e; background: #111118; color: #888; font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; margin-bottom: 0; cursor: pointer; transition: all 0.2s; }
+  .radio-opt:hover { border-color: #3b82f6; color: #aaa; }
+  .radio-opt input { accent-color: #3b82f6; margin: 0; cursor: pointer; }
+  .radio-opt:has(input:checked) { border-color: #3b82f6; background: #0a1220; color: #e0e0e0; }
+  .radio-help { font-size: 10px; color: #3a3a4a; line-height: 1.4; min-height: 14px; margin-bottom: 10px; }
+</style>
+<link rel="stylesheet" href="mobile.css">
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">📄</div>
+    <div>
+      <div class="app-name">CV Builder AI</div>
+      <div class="app-sub" id="headerSub">Cerebras — fast &amp; free</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span id="serverStatus" title="Checking server..." style="display:flex;align-items:center;gap:4px;font-size:10px;color:#888;"><span class="dot chk" id="serverDot"></span><span id="serverStatusText">Server</span></span>
+    <span class="active-profile-badge" id="headerProfileBadge" title="Active profile"></span>
+    <button class="logout-btn" id="logoutBtn" title="Sign out">🔓 Logout</button>
+    <button class="settings-btn" id="settingsBtn" title="Settings">⚙</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" id="tab-generate" data-tab="generate">Generate</button>
+  <button class="tab"        id="tab-history"  data-tab="history">History</button>
+  <button class="tab"        id="tab-profile"  data-tab="profile">Profiles</button>
+  <button class="tab"        id="tab-settings" data-tab="settings">Keys &amp; Model</button>
+</div>
+
+<!-- ══ GENERATE ══ -->
+<div class="panel active" id="panel-generate">
+  <div class="row2">
+    <div class="form-row" style="margin-bottom:0">
+      <label>Job title</label>
+      <input type="text" id="jobTitle" placeholder="e.g. Python Developer" />
+    </div>
+    <div class="form-row" style="margin-bottom:0">
+      <label>Experience <span class="opt-label">(optional)</span></label>
+      <input type="text" id="yearsExp" placeholder="auto from JD" />
+    </div>
+  </div>
+  <div class="form-row">
+    <label>Job description / requirements</label>
+    <textarea id="jobDesc" rows="6" placeholder="Paste the full job description here..."></textarea>
+  </div>
+
+  <!-- Company Intelligence Box -->
+  <div class="company-box">
+    <div class="company-box-title">🏢 Target Company <span style="font-weight:400;color:#2a3a5a;font-size:9px;text-transform:none;letter-spacing:0">(optional — makes projects company-specific)</span></div>
+    <div class="form-row" style="margin-bottom:8px">
+      <label>Company name</label>
+      <input type="text" id="companyName" placeholder="e.g. Salesforce, NHS Digital..." />
+    </div>
+    <div class="form-row" style="margin-bottom:0">
+      <label>Company website <span class="opt-label">(optional)</span></label>
+      <input type="text" id="companyUrl" placeholder="e.g. https://salesforce.com" />
+    </div>
+    <div id="companyStatus"></div>
+    <div class="company-hint">AI uses the company name to shape your projects. (The web version often cannot read company websites; the extension can.)</div>
+  </div>
+
+  <!-- UI Template Selector -->
+  <div class="form-row">
+    <label>CV Design Template</label>
+    <div class="ui-template-selector">
+      <button class="ui-tpl-btn active" id="uiTpl_ui1">
+        <span class="tpl-label">UI 1</span>
+        <span class="tpl-sub">Classic Executive</span>
+      </button>
+      <button class="ui-tpl-btn" id="uiTpl_ui2">
+        <span class="tpl-label">UI 2</span>
+        <span class="tpl-sub">Modern Sidebar</span>
+      </button>
+      <button class="ui-tpl-btn" id="uiTpl_ui3">
+        <span class="tpl-label">UI 3</span>
+        <span class="tpl-sub">Contemporary Card</span>
+      </button>
+      <button class="ui-tpl-btn" id="uiTpl_ui4">
+        <span class="tpl-label">UI 4</span>
+        <span class="tpl-sub">Executive Dark</span>
+      </button>
+      <button class="ui-tpl-btn" id="uiTpl_ui5">
+        <span class="tpl-label">UI 5</span>
+        <span class="tpl-sub">Clean Minimal</span>
+      </button>
+      <button class="ui-tpl-btn" id="uiTpl_ui6">
+        <span class="tpl-label">UI 6</span>
+        <span class="tpl-sub">Bold Split</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Output Format -->
+  <div class="form-row" style="margin-bottom:0">
+    <label>Output Format</label>
+    <div class="radio-group" id="outputFormatGroup">
+      <label class="radio-opt"><input type="radio" name="cvOutputFormat" value="pdf" checked /> PDF</label>
+      <label class="radio-opt"><input type="radio" name="cvOutputFormat" value="doc" /> DOC</label>
+    </div>
+    <div class="radio-help" id="outputFormatHelp"></div>
+  </div>
+
+  <!-- Page Layout -->
+  <div class="form-row" style="margin-bottom:0">
+    <label>Page Layout</label>
+    <div class="radio-group" id="pageLayoutGroup">
+      <label class="radio-opt"><input type="radio" name="cvPageLayout" value="single" checked /> Single Page</label>
+      <label class="radio-opt"><input type="radio" name="cvPageLayout" value="multi" /> Multi-Page</label>
+    </div>
+    <div class="radio-help" id="pageLayoutHelp"></div>
+  </div>
+
+  <button id="generateBtn">
+    <span id="btnText">✨ Generate CV</span>
+    <span class="spinner" id="spinner" style="display:none"></span>
+  </button>
+  <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+  <div id="statusMsg"></div>
+  <div class="active-key-bar" id="activeKeyBar"></div>
+  <button id="downloadCVBtn">⬇ Download PDF</button>
+  <div id="applyBox" hidden>
+    <div class="company-box-title">&#128232; Apply with this CV</div>
+    <div id="applyFile"></div>
+    <button type="button" id="shareBtn" class="apply-main">Share / send CV</button>
+    <button type="button" id="saveBtn" class="apply-alt">Save to phone</button>
+    <label for="jobLink">Job link or recruiter email</label>
+    <input type="text" id="jobLink" placeholder="https://... or hr@company.com" />
+    <button type="button" id="openJobBtn" class="apply-alt">Open application</button>
+    <div id="applyHint"></div>
+  </div>
+  <div class="tip"><b>How it works:</b> CV generates via AI and downloads directly as PDF or DOC based on your selection above.</div>
+</div>
+
+<!-- ══ HISTORY ══ -->
+<div class="panel" id="panel-history">
+  <div id="histList"><div class="no-hist">No CVs generated yet.</div></div>
+</div>
+
+<!-- ══ PROFILES ══ -->
+<div class="panel" id="panel-profile">
+
+  <!-- Profile Editor (hidden by default, shown when adding/editing) -->
+  <div class="profile-editor" id="profileEditor">
+    <div class="editor-title">
+      <span id="editorTitle">➕ New Profile</span>
+      <button class="editor-close" id="editorCloseBtn">✕</button>
+    </div>
+
+    <!-- Name -->
+    <div class="form-row">
+      <label>Full Name</label>
+      <input type="text" class="sm" id="edName" placeholder="e.g. your full name" />
+    </div>
+
+    <!-- Contact Links -->
+    <div class="sub-section">
+      <div class="sub-section-title">
+        📎 Contact &amp; Links
+        <button class="sub-add-btn" id="addLinkBtn">+ Add link</button>
+      </div>
+      <div id="linksContainer"></div>
+    </div>
+
+    <!-- Work Experience -->
+    <div class="sub-section">
+      <div class="sub-section-title">
+        💼 Work Experience
+        <button class="sub-add-btn" id="addWorkBtn">+ Add company</button>
+      </div>
+      <div id="workContainer"></div>
+    </div>
+
+    <!-- Education -->
+    <div class="sub-section">
+      <div class="sub-section-title">
+        🎓 Education
+        <button class="sub-add-btn" id="addEduBtn">+ Add education</button>
+      </div>
+      <div id="eduContainer"></div>
+    </div>
+
+    <!-- Certifications -->
+    <div class="sub-section">
+      <div class="sub-section-title">
+        🏅 Certifications <span class="opt-label" style="font-size:9px;margin-left:4px;">(optional)</span>
+        <button class="sub-add-btn" id="addCertBtn">+ Add certification</button>
+      </div>
+      <div class="form-row" style="margin-bottom:8px;">
+        <label style="margin-bottom:4px;">Section Note <span class="opt-label">(optional — shown above the table in the PDF)</span></label>
+        <textarea class="sm" id="edCertNote" rows="2" placeholder="e.g. Certified across full-stack, frontend, backend and database domains via globally recognised platforms."></textarea>
+      </div>
+      <div id="certContainer"></div>
+    </div>
+
+    <!-- Skills / Summary -->
+    <div class="form-row">
+      <label>Skills &amp; Extra Notes <span class="opt-label">(domains, achievements, keywords...)</span></label>
+      <textarea class="sm" id="edSkills" rows="3" placeholder="e.g. SEO, content strategy, Python, Gold Medal BSCS CGPA 3.97..."></textarea>
+    </div>
+
+    <button class="save-profile-btn" id="saveProfileBtn">💾 Save Profile</button>
+    <div id="profileSavedMsg"></div>
+  </div>
+
+  <!-- Profile List -->
+  <button class="add-profile-btn" id="addProfileBtn">➕ Add New Profile</button>
+  <div class="profile-list" id="profileList">
+    <div class="no-profiles">No profiles yet. Click "Add New Profile" to create one.</div>
+  </div>
+  <div class="section-box">
+    <div class="section-title">Move profiles between devices</div>
+    <textarea class="sm" id="backupBox" rows="4" placeholder="Paste profile backup here, then tap Import"></textarea>
+    <button type="button" class="check-keys-btn" id="importBtn">Import</button>
+    <button type="button" class="check-keys-btn" id="exportBtn">Export (copy my profiles)</button>
+    <div id="backupMsg"></div>
+  </div>
+</div>
+
+<!-- ══ SETTINGS ══ -->
+<div class="panel" id="panel-settings">
+
+  <div class="form-row">
+    <label>Provider</label>
+    <div class="provider-toggle">
+      <button class="prov-btn active" id="provCerebras"  data-prov="cerebras">⚡ Cerebras</button>
+      <button class="prov-btn"        id="provGroq"     data-prov="groq">⚡ Groq</button>
+      <button class="prov-btn"        id="provGemini"   data-prov="gemini">✨ Gemini</button>
+      <button class="prov-btn"        id="provQwen"     data-prov="qwen">🌐 Qwen</button>
+      <button class="prov-btn"        id="provOllama"   data-prov="ollama">🖥 Ollama</button>
+    </div>
+  </div>
+
+  <!-- Cerebras section -->
+  <div id="cerebrasSection">
+    <div class="section-box">
+      <div class="section-title">
+        Cerebras API Keys
+        <span style="font-size:9px;color:#22c55e;font-weight:400">cloud.cerebras.ai → free</span>
+      </div>
+      <div class="key-list" id="cerebrasKeyList"></div>
+      <button class="add-key-btn" id="addCerebrasKeyBtn">+ Add API key</button>
+      <button class="check-keys-btn" id="checkCerebrasKeysBtn">🔍 Check all keys</button>
+      <div class="key-summary" id="cerebrasKeySummary"></div>
+      <div class="gemini-info">
+        🆓 Free: 1M tokens/day per key · No credit card needed<br>
+        ⚡ 2,600+ tokens/sec — generates CV in ~2 seconds<br>
+        📋 Keys look like: <code style="color:#60a5fa">csk-...</code><br>
+        ✅ No account banning · Each email = one free key
+      </div>
+    </div>
+    <div class="section-box">
+      <div class="section-title">Cerebras model</div>
+      <select id="cerebrasModelSelect">
+        <option value="">Loading models…</option>
+      </select>
+      <div style="font-size:10px;color:#444;margin-top:6px;line-height:1.5;">
+        🔄 Key rotation: if key 1 hits 1M tokens/day → auto-switches to key 2, 3...<br>
+        ⏰ Limit resets at <b style="color:#555">midnight UTC</b> (5 AM PKT next day).<br>
+        ℹ️ Cerebras periodically retires models — if generation fails with a<br>
+        "model not found" error, check <code style="color:#60a5fa">cloud.cerebras.ai</code> for the current list.
+      </div>
+    </div>
+  </div>
+
+  <!-- Groq section -->
+  <div id="groqSection" style="display:none">
+    <div class="section-box">
+      <div class="section-title">
+        Groq API Keys
+        <span style="font-size:9px;color:#3b82f6;font-weight:400">console.groq.com → free</span>
+      </div>
+      <div class="key-list" id="groqKeyList"></div>
+      <button class="add-key-btn" id="addGroqKeyBtn">+ Add API key</button>
+      <button class="check-keys-btn" id="checkGroqKeysBtn">🔍 Check all keys</button>
+      <div class="key-summary" id="groqKeySummary"></div>
+    </div>
+    <div class="section-box">
+      <div class="section-title">Groq model</div>
+      <select id="groqModelSelect">
+        <option value="">Loading models…</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Gemini section -->
+  <div id="geminiSection" style="display:none">
+    <div class="section-box">
+      <div class="section-title">
+        Gemini API Keys
+        <span style="font-size:9px;color:#22c55e;font-weight:400">aistudio.google.com → free</span>
+      </div>
+      <div class="key-list" id="geminiKeyList"></div>
+      <button class="add-key-btn" id="addGeminiKeyBtn">+ Add API key</button>
+      <button class="check-keys-btn" id="checkGeminiKeysBtn">🔍 Check all keys</button>
+      <div class="key-summary" id="geminiKeySummary"></div>
+      <div class="gemini-info" style="background:#0a0a1a;border-color:#1a2a3a;color:#60a5fa;">
+        🆓 Free: generous daily limits · No credit card needed<br>
+        ✨ Gemini 2.0 Flash — fast &amp; very smart for tech CVs<br>
+        📋 Keys look like: <code style="color:#60a5fa">AIza...</code><br>
+        🌐 Get free key at: <a href="https://aistudio.google.com" target="_blank" style="color:#60a5fa">aistudio.google.com</a>
+      </div>
+    </div>
+    <div class="section-box">
+      <div class="section-title">Gemini model</div>
+      <select id="geminiModelSelect">
+        <optgroup label="── Recommended (Free + Smart)">
+          <option value="gemini-2.5-flash" selected>🚀 gemini-2.5-flash (Free + Smartest)</option>
+        </optgroup>
+      </select>
+    </div>
+  </div>
+
+  <!-- Qwen / DashScope section -->
+  <div id="qwenSection" style="display:none">
+    <div class="section-box">
+      <div class="section-title">
+        Qwen / DashScope API Keys
+        <span style="font-size:9px;color:#f59e0b;font-weight:400">bailian.console.aliyun.com → free tier</span>
+      </div>
+      <div class="key-list" id="qwenKeyList"></div>
+      <button class="add-key-btn" id="addQwenKeyBtn">+ Add API key</button>
+      <button class="check-keys-btn" id="checkQwenKeysBtn">🔍 Check all keys</button>
+      <div class="key-summary" id="qwenKeySummary"></div>
+      <div class="gemini-info" style="background:#1a1000;border-color:#f59e0b44;color:#f59e0b;">
+        🆓 Free tier: 1M input + 1M output tokens (90-day trial)<br>
+        📋 Keys look like: <code style="color:#f59e0b">sk-XXXXXXXXXXXXXXXXXX</code><br>
+        🌐 Get key: <a href="https://bailian.console.aliyun.com" target="_blank" style="color:#f59e0b">bailian.console.aliyun.com</a> → API Keys → Create<br>
+        💡 Recommended: <b>qwen-plus</b> (quality) · <b>qwen-turbo</b> (fast)
+      </div>
+    </div>
+    <div class="section-box">
+      <div class="section-title">Qwen model</div>
+      <select id="qwenModelSelect">
+        <optgroup label="── Recommended for CV (best value)">
+          <option value="qwen-plus" selected>qwen-plus ⭐ Best value · 1M context</option>
+          <option value="qwen-turbo">qwen-turbo ⚡ Fastest &amp; cheapest</option>
+          <option value="qwen-flash">qwen-flash ⚡ Latency-optimised</option>
+          <option value="qwen3.5-plus">qwen3.5-plus 🏆 Latest Plus · 256K ctx</option>
+          <option value="qwen3.5-flash">qwen3.5-flash ⚡ Latest Flash</option>
+        </optgroup>
+        <optgroup label="── Flagship / Max (premium quality)">
+          <option value="qwen3-max">qwen3-max 🏆 Frontier · 1T+ params</option>
+          <option value="qwen3-max-preview">qwen3-max-preview 🧠 Preview + thinking</option>
+          <option value="qwen-max">qwen-max ⭐ Previous flagship</option>
+          <option value="qwen-max-latest">qwen-max-latest</option>
+        </optgroup>
+        <optgroup label="── Open-weight instruct (hosted)">
+          <option value="qwen3-235b-a22b">qwen3-235b-a22b 🔥 235B MoE</option>
+          <option value="qwen3-32b">qwen3-32b 💎 32B instruct</option>
+          <option value="qwen3-30b-a3b">qwen3-30b-a3b ⚡ 30B MoE fast</option>
+          <option value="qwen3-14b">qwen3-14b 🟢 14B balanced</option>
+          <option value="qwen3-8b">qwen3-8b 🟢 8B lightweight</option>
+          <option value="qwen2.5-72b-instruct">qwen2.5-72b-instruct 💪 72B</option>
+          <option value="qwen2.5-32b-instruct">qwen2.5-32b-instruct 💎 32B</option>
+          <option value="qwen2.5-14b-instruct">qwen2.5-14b-instruct 🟢 14B</option>
+          <option value="qwen2.5-7b-instruct">qwen2.5-7b-instruct ⚡ 7B fast</option>
+        </optgroup>
+        <optgroup label="── Long context (10M tokens)">
+          <option value="qwen-long">qwen-long 📄 10M context window</option>
+          <option value="qwen-long-latest">qwen-long-latest 📄 Latest</option>
+        </optgroup>
+      </select>
+    </div>
+  </div>
+
+  <!-- Ollama section -->
+  <div id="ollamaSection" style="display:none">
+    <div class="section-box">
+      <div style="background:#1a1000;border:1px solid #f59e0b44;border-radius:6px;padding:8px 10px;margin-bottom:10px;font-size:11px;color:#f59e0b;line-height:1.6;">
+        ⚠️ Local models are slow (3-10 min). Use <b>Gemini</b> for best results.
+      </div>
+      <div class="section-title">Ollama local model</div>
+      <select id="ollamaModelSelect">
+        <optgroup label="── Recommended">
+          <option value="qwen2.5:7b">qwen2.5:7b ⭐ Best (~3-5 min)</option>
+          <option value="mistral:7b">mistral:7b ⭐ Reliable (~3-4 min)</option>
+          <option value="qwen2.5-coder:7b">qwen2.5-coder:7b ⭐ Great JSON</option>
+          <option value="phi4-mini">phi4-mini ⚡ Fast (~2-3 min)</option>
+        </optgroup>
+        <optgroup label="── Not recommended">
+          <option value="llama3.2:3b">llama3.2:3b ✗ Too small, often fails</option>
+        </optgroup>
+      </select>
+      <div class="model-status">
+        <div class="dot" id="ollamaDot"></div>
+        <span id="ollamaStatusText">Not checked</span>
+        <button id="checkOllamaBtn">Check</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="shim.js"></script>
+<script src="background.js"></script>
+<script src="popup.js"></script>
+<script src="mobile.js"></script>
+</body>
+</html>

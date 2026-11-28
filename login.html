@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<title>CV Builder AI — Login</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 420px;
+    min-height: 340px;
+    font-family: -apple-system, system-ui, sans-serif;
+    background: #0a0a0f;
+    color: #e0e0e0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 28px;
+  }
+  .logo-wrap {
+    width: 56px; height: 56px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    margin-bottom: 16px;
+    box-shadow: 0 0 30px #3b82f644;
+  }
+  h1 { font-size: 18px; font-weight: 800; color: #fff; margin-bottom: 4px; }
+  .subtitle { font-size: 11px; color: #444; margin-bottom: 28px; }
+  .form-group { width: 100%; margin-bottom: 14px; }
+  label {
+    display: block; font-size: 10px; font-weight: 700;
+    color: #555; text-transform: uppercase; letter-spacing: 0.07em;
+    margin-bottom: 6px;
+  }
+  input[type="text"], input[type="password"] {
+    width: 100%; padding: 10px 12px;
+    background: #111118; color: #e0e0e0;
+    border: 1px solid #1e1e2e; border-radius: 10px;
+    font-family: monospace; font-size: 13px; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    letter-spacing: 0.05em;
+  }
+  input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px #3b82f622; }
+  input::placeholder { color: #333; letter-spacing: 0; font-family: inherit; }
+  #loginBtn {
+    width: 100%; padding: 12px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    color: #fff; border: none; border-radius: 10px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: opacity 0.2s; margin-top: 4px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  #loginBtn:hover { opacity: 0.88; }
+  #loginBtn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .spinner {
+    width: 13px; height: 13px;
+    border: 2px solid rgba(255,255,255,0.25);
+    border-top-color: #fff; border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #statusMsg {
+    font-size: 11px; text-align: center;
+    margin-top: 12px; min-height: 16px; line-height: 1.5;
+  }
+  #statusMsg.ok  { color: #22c55e; }
+  #statusMsg.err { color: #f87171; }
+  #statusMsg.inf { color: #60a5fa; }
+  .key-hint { font-size: 10px; color: #2a2a3a; text-align: center; margin-top: 18px; line-height: 1.7; }
+  .key-hint b { color: #3a3a4a; }
+  .input-wrap { position: relative; }
+  .toggle-vis {
+    position: absolute; right: 10px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none; cursor: pointer;
+    color: #444; font-size: 14px; padding: 0; line-height: 1;
+  }
+  .toggle-vis:hover { color: #60a5fa; }
+  .server-row { display: flex; align-items: center; gap: 6px; margin-bottom: 20px; font-size: 10px; color: #444; }
+  .sdot { width: 7px; height: 7px; border-radius: 50%; background: #333; flex-shrink: 0; }
+  .sdot.ok  { background: #22c55e; }
+  .sdot.err { background: #f87171; }
+  .sdot.chk { background: #f59e0b; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .admin-toggle {
+    font-size: 10px; color: #2a2a3a; cursor: pointer;
+    text-align: center; margin-top: 14px;
+    text-decoration: underline; text-underline-offset: 3px;
+  }
+  .admin-toggle:hover { color: #60a5fa; }
+  .admin-panel {
+    display: none; width: 100%;
+    background: #0d0d16; border: 1px solid #1e1e2e;
+    border-radius: 10px; padding: 14px; margin-top: 12px;
+  }
+  .admin-panel.open { display: block; }
+  .admin-title { font-size: 10px; font-weight: 800; color: #555; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; }
+  .admin-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .admin-row input {
+    flex: 1; padding: 8px 10px;
+    background: #111118; color: #e0e0e0;
+    border: 1px solid #1e1e2e; border-radius: 8px;
+    font-size: 12px; font-family: inherit; outline: none;
+  }
+  .admin-row input:focus { border-color: #3b82f6; }
+  .admin-btn {
+    padding: 8px 14px; background: #1e1e2e; color: #aaa;
+    border: 1px solid #2a2a3a; border-radius: 8px;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+    white-space: nowrap; transition: all 0.2s;
+  }
+  .admin-btn:hover { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+  #genResult { font-size: 11px; margin-top: 6px; min-height: 14px; font-family: monospace; word-break: break-all; }
+  #genResult.ok  { color: #22c55e; }
+  #genResult.err { color: #f87171; }
+  .autofill-btn { display: inline-block; margin-left: 6px; font-size: 10px; color: #3b82f6; cursor: pointer; text-decoration: underline; }
+</style>
+<link rel="stylesheet" href="mobile.css">
+</head>
+<body>
+
+<div class="logo-wrap">📄</div>
+<h1>CV Builder AI</h1>
+<p class="subtitle">Enter your access key to continue</p>
+
+<div class="server-row">
+  <div class="sdot chk" id="serverDot"></div>
+  <span id="serverText">Connecting to server…</span>
+</div>
+
+<div class="form-group">
+  <label>Access Key</label>
+  <div class="input-wrap">
+    <input type="password" id="tokenInput"
+           placeholder="CVAI-XXXX-XXXX-XXXX"
+           autocomplete="off" spellcheck="false" />
+    <button class="toggle-vis" id="toggleVis" title="Show/hide key">👁</button>
+  </div>
+</div>
+
+<button id="loginBtn">🔑 Sign In</button>
+<div id="statusMsg"></div>
+
+<div class="key-hint">
+  <b>Need a key?</b> Expand admin panel below to generate one.
+</div>
+
+<div class="admin-toggle" id="adminToggle">⚙ Admin — Generate Key</div>
+<div class="admin-panel" id="adminPanel">
+  <div class="admin-title">Generate Access Key</div>
+  <div class="admin-row">
+    <input type="password" id="adminPass" placeholder="Admin password" autocomplete="off" />
+    <input type="text" id="keyLabel" placeholder="Label (optional)" />
+  </div>
+  <div class="admin-row">
+    <input type="number" id="keyDays" placeholder="Expires in days (blank = never)" min="1" />
+    <button class="admin-btn" id="genKeyBtn">Generate</button>
+  </div>
+  <div id="genResult"></div>
+</div>
+
+<!-- NO inline <script> — Chrome extension CSP blocks it. All JS is in login.js -->
+<script src="shim.js"></script>
+<script src="login.js"></script>
+</body>
+</html>
