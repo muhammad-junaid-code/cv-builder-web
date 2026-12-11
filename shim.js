@@ -1,5 +1,10 @@
 // Stand-ins for the chrome.* APIs the extension uses, so its code runs in a normal browser.
 (() => {
+  // Older phone browsers (e.g. iOS before 16) lack AbortSignal.timeout, which every server call uses.
+  if (typeof AbortSignal !== "undefined" && !AbortSignal.timeout) {
+    AbortSignal.timeout = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
+  }
+
   const PREFIX = "cvai:";
   const read = (key) => {
     const raw = localStorage.getItem(PREFIX + key);
