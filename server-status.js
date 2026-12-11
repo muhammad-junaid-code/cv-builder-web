@@ -4,6 +4,7 @@
   const BASE = "https://muhammadjunaidkhan-cv-builder-backend.hf.space";
   const GIVE_UP_MS = 4 * 60 * 1000;
   let running = null;
+  let lastError = "";
 
   function show(state, text) {
     const dot = document.getElementById("serverDot");
@@ -19,21 +20,26 @@
   async function ping() {
     try {
       const r = await fetch(BASE + "/health", { signal: AbortSignal.timeout(15000), cache: "no-store" });
-      return r.ok && (await r.json()).status === "ok";
-    } catch { return false; }
+      if (!r.ok) { lastError = "server answered " + r.status; return false; }
+      return (await r.json()).status === "ok";
+    } catch (e) {
+      lastError = e.name === "TimeoutError" || e.name === "AbortError" ? "no answer in 15s" : (e.message || e.name);
+      return false;
+    }
   }
 
   function check() {
     if (running) return running;
     running = (async () => {
       const start = Date.now();
+      lastError = "";
       show("chk", "Connecting…");
       while (Date.now() - start < GIVE_UP_MS) {
         if (await ping()) { show("ok", "Server live"); return true; }
-        show("chk", "Waking server… " + Math.round((Date.now() - start) / 1000) + "s");
+        show("chk", "Waking server… " + Math.round((Date.now() - start) / 1000) + "s" + (lastError ? " (" + lastError + ")" : ""));
         await new Promise((r) => setTimeout(r, 4000));
       }
-      show("err", "Server offline – tap to retry");
+      show("err", "Can't reach server (" + lastError + ") – tap to retry");
       return false;
     })().finally(() => { running = null; });
     return running;
